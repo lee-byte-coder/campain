@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>30초 표현력 챌린지</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:700px;margin:auto;padding:20px}
+.card{border:1px solid #ddd;border-radius:12px;padding:20px}
+input{width:100%;padding:10px;margin:6px 0;box-sizing:border-box}
+button{padding:12px 18px;font-size:16px}
+#chosung{font-size:52px;font-weight:bold;text-align:center;margin:15px 0}
+#timer{font-size:36px;text-align:center;color:#c00}
+#score{font-size:20px;font-weight:bold}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>30초 표현력 챌린지</h1>
+
+<label>학번</label>
+<input id="studentId">
+
+<label>이름</label>
+<input id="studentName">
+
+<button onclick="startGame()">게임 시작</button>
+
+<div id="game" style="display:none">
+<div id="chosung"></div>
+<div id="timer">30</div>
+
+<input id="wordInput" placeholder="단어 입력 후 Enter">
+
+<p id="score">점수: 0</p>
+
+<ul id="wordList"></ul>
+</div>
+
+<div id="result"></div>
+</div>
+
+<script>
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbx2fPK83fjEcGck7WMOKi7fkjBl1WmYZ38rmgBNNdmSH3qBwAl4xGG0jZdLq0khT5aAUA/exec";
+
+const chosungs=[
+"ㅅㄱ","ㄴㄷ","ㅂㅅ","ㅌㅅ","ㅍㅈ",
+"ㅈㄷ","ㅅㅂ","ㄱㄹ","ㄷㄱ","ㅊㅈ",
+"ㅎㄱ","ㅇㄷ","ㅁㄹ","ㄷㅅ","ㅈㅅ",
+"ㄱㅅ","ㅁㅅ","ㅂㄱ","ㄴㅈ","ㅅㅈ",
+"ㅇㅈ","ㅊㅇ","ㅇㅅ","ㄱㄷ","ㅊㄷ","ㅍㅅ",
+"ㄷㅂ","ㅈㅁ","ㅂㄷ","ㅎㅅ"
+];
+
+let words=new Set();
+let current="";
+
+function startGame(){
+ const sid=document.getElementById("studentId").value.trim();
+ const name=document.getElementById("studentName").value.trim();
+
+ if(!sid||!name){
+   alert("학번과 이름을 입력하세요.");
+   return;
+ }
+
+ words=new Set();
+ document.getElementById("wordList").innerHTML="";
+ document.getElementById("score").textContent="점수: 0";
+ document.getElementById("result").innerHTML="";
+
+ current=chosungs[Math.floor(Math.random()*chosungs.length)];
+ document.getElementById("chosung").textContent=current;
+ document.getElementById("game").style.display="block";
+
+ let t=30;
+ document.getElementById("timer").textContent=t;
+
+ const input=document.getElementById("wordInput");
+ input.disabled=false;
+ input.value="";
+ input.focus();
+
+ input.onkeydown=function(e){
+   if(e.key==="Enter"){
+     e.preventDefault();
+     const w=input.value.trim();
+     if(!w) return;
+
+     if(!words.has(w)){
+       words.add(w);
+       const li=document.createElement("li");
+       li.textContent=w;
+       document.getElementById("wordList").appendChild(li);
+       document.getElementById("score").textContent="점수: "+words.size;
+     }
+
+     input.value="";
+   }
+ };
+
+ const timer=setInterval(()=>{
+   t--;
+   document.getElementById("timer").textContent=t;
+
+   if(t<=0){
+     clearInterval(timer);
+     finish();
+   }
+ },1000);
+}
+
+function finish(){
+
+ document.getElementById("wordInput").disabled=true;
+
+ const score=words.size;
+ let prize="참여 감사합니다";
+
+ if(score>=9) prize="📚 책";
+ else if(score>=7) prize="🎁 볼펜";
+ else if(score>=5) prize="🎁 지우개";
+
+ const payload={
+   studentId:document.getElementById("studentId").value,
+   name:document.getElementById("studentName").value,
+   chosung:current,
+   score:score,
+   words:[...words].join(", ")
+ };
+
+ fetch(SCRIPT_URL,{
+   method:"POST",
+   mode:"no-cors",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(payload)
+ });
+
+ document.getElementById("result").innerHTML=
+   "<h2>게임 종료</h2>"+
+   "<p>기록: "+score+"개</p>"+
+   "<p>"+prize+"</p>";
+}
+</script>
+</body>
+</html>
